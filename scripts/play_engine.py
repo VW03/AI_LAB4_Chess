@@ -3,9 +3,10 @@ import os
 import chess
 import chess.engine
 
+from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent
 from fiveaichess.agents.example_agent import ExampleAgent
 from fiveaichess.utilities.example_utility import ExampleUtility
-
+from fiveaichess.utilities.non_linear_eval import TaperedUtility
 
 """
 Let your agent play a game against Stockfish or another UCI engine
@@ -15,7 +16,7 @@ def play_other_engine(uci_engine_path: str, time_limit: float = 5.0):
     limit = chess.engine.Limit(time=time_limit)
 
     # define your agent here
-    white_player = ExampleAgent(ExampleUtility(), 5.0)
+    white_player = AlphaBetaAgent(TaperedUtility(), 5.0)
 
     # connect to the uci engine
     black_player = chess.engine.SimpleEngine.popen_uci(uci_engine_path)

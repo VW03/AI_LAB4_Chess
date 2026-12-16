@@ -20,7 +20,7 @@ def play_other_engine(uci_engine_path: str, time_limit: float = 5.0):
     # connect to the uci engine
     black_player = chess.engine.SimpleEngine.popen_uci(uci_engine_path)
     # set stockfish's skill level
-    black_player.configure({'Skill Level': 1})
+    black_player.configure({'Skill Level': 5})
 
     running = True
     turn_white_player = True
@@ -41,7 +41,7 @@ def play_other_engine(uci_engine_path: str, time_limit: float = 5.0):
         board.push(move)
         print(board)
         print('------------------------------')
-        
+
         # check if a player has won
         if board.is_checkmate():
             running = False
@@ -73,5 +73,5 @@ if __name__ == '__main__':
 
     if not uci_engine_path:
         raise EnvironmentError('Environment variable UCI_ENGINE_PATH not defined')
-    
+
     play_other_engine(uci_engine_path)

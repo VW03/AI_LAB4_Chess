@@ -7,7 +7,7 @@ from chess import Board, Move
 
 from fiveaichess.agents.agent import Agent
 from fiveaichess.utilities.utility import Utility
-
+from fiveaichess.agents.opening_book import build_book_counts, OPENING_LINES
 
 """
 alpha beta pruning chess agent op de minimax algoritme
@@ -37,8 +37,21 @@ class AlphaBetaAgent(Agent):
         # initialize your agent with additional parameters if needed
         self.deadline = 0.0
         self.nodes = 0
+        self.book = build_book_counts(OPENING_LINES)
+
 
     def calculate_move(self, board: Board, constraints: dict[str, int] = {}) -> Move:
+        # opening book: only in the first moves, otherwise search
+        if board.fullmove_number <= 10:
+            moves_here = self.book.get(board.epd())  # e.g. {"e2e4": 6, "d2d4": 4}
+            if moves_here:
+                moves = list(moves_here.keys())
+                weights = list(moves_here.values())
+                chosen = random.choices(moves, weights=weights)[0]
+                move = chess.Move.from_uci(chosen)
+                if move in board.legal_moves:
+                    return move
+
         board = board.copy()
         start_time = time.time()
         self.deadline = start_time + self.time_limit_move * 0.9  # kleine marge

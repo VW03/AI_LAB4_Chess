@@ -1,4 +1,3 @@
-"""Bord -> getallen. Training en spel gebruiken dezelfde code."""
 import io
 import json
 
@@ -30,22 +29,30 @@ def policy_indices(board):
 
 def read_lichess(path, n, stride=20):
     """Geeft (bord, centipawns vanuit wit, beste zet) uit de Lichess-evals."""
-    count = 0
+    count = skipped = 0
     with open(path, "rb") as f:
-        reader = io.TextIOWrapper(zstd.ZstdDecompressor().stream_reader(f), encoding="utf-8")
+        stream = zstd.ZstdDecompressor().stream_reader(f, read_across_frames=True)
+        reader = io.TextIOWrapper(stream, encoding="utf-8")
         try:
             for i, line in enumerate(reader):
                 if i % stride:
                     continue
-                d = json.loads(line)
-                pv = max(d["evals"], key=lambda e: e["depth"])["pvs"][0]
-                if "cp" not in pv:
+                try:  # 1 slechte lijn mag het inlezen niet stoppen
+                    d = json.loads(line)
+                    pv = max(d["evals"], key=lambda e: e["depth"])["pvs"][0]
+                    if "cp" not in pv:
+                        continue
+                    board = chess.Board(d["fen"])
+                    move = board.parse_uci(pv["line"].split()[0])
+                except (ValueError, KeyError, IndexError):
+                    skipped += 1
                     continue
-                board = chess.Board(d["fen"])
-                move = board.parse_uci(pv["line"].split()[0])
                 yield board, max(-1500, min(1500, pv["cp"])), move
                 count += 1
+                if count % 100_000 == 0:
+                    print(f"{count} posities gelezen")
                 if count >= n:
-                    return
-        except (zstd.ZstdError, ValueError):
-            return  # afgebroken bestand
+                    break
+        except (zstd.ZstdError, UnicodeDecodeError) as error:
+            print("lezen gestopt (afgebroken bestand?):", error)
+    print(f"klaar met lezen: {count} posities, {skipped} lijnen overgeslagen")

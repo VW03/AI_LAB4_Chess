@@ -69,63 +69,64 @@ if __name__ == "__main__":
     print(f"\nScore nieuw: {new_points}/{n} ({p:.0%}), geschatte Elo-winst: {400 * math.log10(p / (1 - p)):+.0f}")
 
 """
-new data:
+new training data:
 ((.venv) ) ((.venv) ) PYTHONPATH="/home/v/PycharmProjects/AI_LAB4_Chess/.venv/lib/python3.12/site-packages" python -m fiveaichess.utilities.train_value lichess_db_eval_5gb.jsonl.zst 
-4605 posities, baseline (lineair) val loss 0.01096
-epoch  0  val loss 0.01093
-epoch  1  val loss 0.01094
-epoch  2  val loss 0.01101
-epoch  3  val loss 0.01096
-epoch  4  val loss 0.01091
-epoch  5  val loss 0.01093
-epoch  6  val loss 0.01099
-epoch  7  val loss 0.01097
-epoch  8  val loss 0.01082
-epoch  9  val loss 0.01054
-epoch 10  val loss 0.01033
-epoch 11  val loss 0.01022
-epoch 12  val loss 0.00979
-epoch 13  val loss 0.00942
-epoch 14  val loss 0.00927
-epoch 15  val loss 0.00963
-epoch 16  val loss 0.00929
-epoch 17  val loss 0.00904
-epoch 18  val loss 0.00904
-epoch 19  val loss 0.00928
-epoch 20  val loss 0.00927
-epoch 21  val loss 0.00910
-epoch 22  val loss 0.00955
-epoch 23  val loss 0.00963
+100000 posities gelezen
+200000 posities gelezen
+300000 posities gelezen
+400000 posities gelezen
+500000 posities gelezen
+600000 posities gelezen
+700000 posities gelezen
+800000 posities gelezen
+900000 posities gelezen
+1000000 posities gelezen
+klaar met lezen: 1000000 posities, 102 lijnen overgeslagen
+662063 posities, baseline (lineair) val loss 0.01373
+epoch  0  val loss 0.01065
+epoch  1  val loss 0.00984
+epoch  2  val loss 0.00958
+epoch  3  val loss 0.00965
+epoch  4  val loss 0.00967
+epoch  5  val loss 0.00995
+epoch  6  val loss 0.01016
+epoch  7  val loss 0.01006
 ((.venv) ) ((.venv) ) PYTHONPATH="/home/v/PycharmProjects/AI_LAB4_Chess/.venv/lib/python3.12/site-packages" python -m fiveaichess.utilities.train_policy lichess_db_eval_5gb.jsonl.zst 
-epoch  0  val loss 7.9565
-epoch  1  val loss 7.4210
-epoch  2  val loss 7.3459
-epoch  3  val loss 7.3217
-epoch  4  val loss 7.2491
-epoch  5  val loss 7.2230
-epoch  6  val loss 7.1792
-epoch  7  val loss 7.1316
-epoch  8  val loss 7.0782
-epoch  9  val loss 6.9980
-epoch 10  val loss 6.9174
-epoch 11  val loss 6.8367
-epoch 12  val loss 6.8242
-epoch 13  val loss 6.7274
-epoch 14  val loss 6.6507
-epoch 15  val loss 6.5581
-epoch 16  val loss 6.5113
-epoch 17  val loss 6.4742
-epoch 18  val loss 6.4233
-epoch 19  val loss 6.3556
-epoch 20  val loss 6.3507
-epoch 21  val loss 6.3450
-epoch 22  val loss 6.3312
-epoch 23  val loss 6.2805
-epoch 24  val loss 6.2568
-epoch 25  val loss 6.2688
-epoch 26  val loss 6.2659
-epoch 27  val loss 6.2481
-epoch 28  val loss 6.2734
-epoch 29  val loss 6.3121
+100000 posities gelezen
+200000 posities gelezen
+300000 posities gelezen
+400000 posities gelezen
+500000 posities gelezen
+600000 posities gelezen
+700000 posities gelezen
+800000 posities gelezen
+900000 posities gelezen
+1000000 posities gelezen
+klaar met lezen: 1000000 posities, 102 lijnen overgeslagen
+epoch  0  val loss 5.0464
+epoch  1  val loss 4.8253
+epoch  2  val loss 4.7232
+epoch  3  val loss 4.6487
+epoch  4  val loss 4.5838
+epoch  5  val loss 4.5478
+epoch  6  val loss 4.5357
+epoch  7  val loss 4.5189
+epoch  8  val loss 4.5025
+epoch  9  val loss 4.4867
+epoch 10  val loss 4.4847
+epoch 11  val loss 4.4826
+epoch 12  val loss 4.4901
+epoch 13  val loss 4.4755
+epoch 14  val loss 4.4751
+epoch 15  val loss 4.4712
+epoch 16  val loss 4.4700
+epoch 17  val loss 4.4771
+epoch 18  val loss 4.4600
+epoch 19  val loss 4.4645
+epoch 20  val loss 4.4618
+epoch 21  val loss 4.4587
+epoch 22  val loss 4.4646
+epoch 23  val loss 4.4816
+epoch 24  val loss 4.4708
 
 """

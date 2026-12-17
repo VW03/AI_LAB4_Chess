@@ -105,7 +105,7 @@ class AlphaBetaAgent(Agent):
         if board.is_checkmate():
             return -MATE_SCORE + ply
         if board.is_stalemate() or board.is_insufficient_material() \
-                or board.can_claim_threefold_repetition():
+                or board.is_repetition(2):
             return 0
 
         if depth <= 0:

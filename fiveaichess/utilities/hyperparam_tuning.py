@@ -172,6 +172,19 @@ def main():
     print("final val loss:", best_val, "| saved as", out)
     print("mean change:", change.mean(), "| max change:", change.max())
 
+    # piece values of the tuned weights
+    for i, name in enumerate("pawn knight bishop rook queen".split()):
+        a, b = i * 64, (i + 1) * 64
+        mg = best_w[a:b][8:56] if i == 0 else best_w[a:b]
+        eg = best_w[384+a:384+b][8:56] if i == 0 else best_w[384+a:384+b]
+        print(f"{name:7s} mg {mg.mean():6.0f}   eg {eg.mean():6.0f}")
+
+    # same best settings, only lam changes
+    print("\nlam sweep")
+    for lam in [0, 1e-9, 1e-8, 1e-7, 1e-6]:
+        w, val, epochs, start = train_one(data, dict(best, lam=lam), args.final_epochs, patience=8, seed=args.seed)
+        print(f"lam {lam:g}  val {val:.6f}  epochs {epochs}  mean change {np.abs(w - start).mean():.0f}")
+
 
 if __name__ == "__main__":
     main()

@@ -1,9 +1,11 @@
 import math, random, chess
-from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent   # <- pas aan
+from pathlib import Path
+from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent  # <- pas aan
 from fiveaichess.utilities.non_linear_eval import TaperedUtility  # <- pas aan
 from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 
 N_STARTS, TIME, MAX_PLIES = 25, 0.3, 300
+
 
 def random_start(plies=6):
     while True:
@@ -15,6 +17,7 @@ def random_start(plies=6):
         if not b.is_game_over():
             return b
 
+
 def play(white, black, board):
     board = board.copy()
     while not board.is_game_over(claim_draw=True) and len(board.move_stack) < MAX_PLIES:
@@ -22,8 +25,9 @@ def play(white, black, board):
         board.push(agent.calculate_move(board.copy()))
     return board.result(claim_draw=True) if board.is_game_over(claim_draw=True) else "1/2-1/2"
 
-if __name__ == "__main__": #start 25/25: +18 =12 -20
-    new = AlphaBetaAgent(LearnedTaperedUtility(), TIME)
+
+if __name__ == "__main__":  # start 25/25: +18 =12 -20
+    new = AlphaBetaAgent(LearnedTaperedUtility(Path("fiveaichess/utilities/tapered_weights_tuned.npz")), TIME)
     old = AlphaBetaAgent(TaperedUtility(), TIME)
     score = {"new": 0.0, "old": 0.0}
     wins = draws = losses = 0
@@ -59,4 +63,4 @@ if __name__ == "__main__": #start 25/25: +18 =12 -20
 
     n = 2 * N_STARTS
     p = min(max(score["new"] / n, 0.01), 0.99)
-    print(f"\nScore nieuw: {score['new']}/{n} ({p:.0%}), geschatte Elo-winst: {400*math.log10(p/(1-p)):+.0f}")
+    print(f"\nScore nieuw: {score['new']}/{n} ({p:.0%}), geschatte Elo-winst: {400 * math.log10(p / (1 - p)):+.0f}")

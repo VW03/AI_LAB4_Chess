@@ -1,6 +1,6 @@
 import chess
 from chess import Board
-import game_phases as gp
+import fiveaichess.utilities.game_phases as gp
 from fiveaichess.utilities.utility import Utility
 
 """

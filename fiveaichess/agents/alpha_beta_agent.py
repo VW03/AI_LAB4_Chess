@@ -53,11 +53,9 @@ class AlphaBetaAgent(Agent):
                     return move
 
                 if move is not None:
-                    print(f"[BOOK] {board.san(move)} ({move.uci()})")
                     return move
 
         board = board.copy()
-        print(self.book[chess.Board().epd()])
         start_time = time.time()
         self.deadline = start_time + self.time_limit_move * 0.9  # kleine marge
         self.nodes = 0

@@ -1,4 +1,6 @@
 import io, json, sys
+from pathlib import Path
+
 import numpy as np
 import chess
 import zstandard as zstd
@@ -110,14 +112,17 @@ if __name__ == "__main__":
 
     print("baseline (handgemaakt) val loss:", val_loss(w))  # dit getal moet je verslaan
 
-    m, v, t, lr = np.zeros_like(w), np.zeros_like(w), 0, 0.5
+    m, v, t= np.zeros_like(w), np.zeros_like(w), 0
+    lr = 0.05
+    LAMBDA = 1e-6
     best, best_w = val_loss(w), w.copy()
-    for epoch in range(30):
+    patience, bad = 8, 0
+    for epoch in range(300):
         perm = np.random.permutation(split)
         for i in range(0, split, 4096):
             t += 1
             idx = perm[i:i + 4096]
-            xf = X[idx].astype(np.float32);
+            xf = X[idx].astype(np.float32)
             ph = PH[idx];
             bp = BP[idx];
             yb = Y[idx]
@@ -128,13 +133,24 @@ if __name__ == "__main__":
                 (xf * ph[:, None]).T @ g,
                 (xf * (1 - ph)[:, None]).T @ g,
                 [np.sum(g * bp * ph), np.sum(g * bp * (1 - ph))]]).astype(np.float32)
+            grad += (2 * LAMBDA * (w - w0)).astype(np.float32)  # blijf dicht bij handgemaakt
+            grad[5 * 64:6 * 64] = 0  # koning MG vast
+            grad[384 + 5 * 64:384 + 6 * 64] = 0  # koning EG vast
             m = 0.9 * m + 0.1 * grad;
             v = 0.999 * v + 0.001 * grad ** 2
             w -= lr * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-8)
         vl = val_loss(w)
         print(f"epoch {epoch}  val loss {vl:.5f}")
-        if vl < best:
-            best, best_w = vl, w.copy()
+        if vl < best - 1e-6:
+            best, best_w, bad = vl, w.copy(), 0
+        else:
+            bad += 1
+            if bad >= patience:
+                print("early stop")
+                break
 
     print("beste val loss:", best)
-    np.savez("tapered_weights.npz", w=best_w, w0=w0)
+    out = Path(__file__).parent / "tapered_weights.npz"
+    np.savez(out, w=best_w, w0=w0)
+    print("opgeslagen als", out)
+

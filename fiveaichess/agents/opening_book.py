@@ -34,4 +34,3 @@ def build_book_counts(lines):
 
 if __name__ == "__main__":
     start = chess.Board().epd()
-    print("dict: ", build_book_counts(OPENING_LINES)[start])

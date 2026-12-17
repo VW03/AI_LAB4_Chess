@@ -12,22 +12,44 @@ def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 
 
+# turn board into a list of numbers x
+# 384 = 6 (piece types) * 64 (squares) = 384
 def encode(board):
     """x[384]: +1 per wit stuk, -1 per zwart stuk (tabelindex zoals in je Utility)."""
     x = np.zeros(384, np.int8)
+
+    # phase = game phase counter
+    # bw = number of white bishops, bb = number of black bishops --> for bishop pair bonus
     phase, bw, bb = 0, 0, 0
+
     for sq, p in board.piece_map().items():
-        pt = p.piece_type
-        phase += gp.PHASE_WEIGHT.get(pt, 0)
+        pt = p.piece_type  # 1=pawn, 2=knight, 3=bishop, 4=rook, 5=queen, 6=king
+        phase += gp.PHASE_WEIGHT.get(pt, 0)  # knights/bishops +1, rooks +2, queens +4; pawns/king +0
         if p.color == chess.WHITE:
+            # slot number = (piece block) * 64 + (square inside the table)
+            #   (pt - 1) * 64  -> jumps to the block of this piece type (pawns 0-63, knights 64-127, ...)
+            #   (sq ^ 56)      -> flips the rank, so it matches the table that is drawn with rank 8 on top
             x[(pt - 1) * 64 + (sq ^ 56)] += 1
             bw += pt == chess.BISHOP
         else:
             x[(pt - 1) * 64 + sq] -= 1
             bb += pt == chess.BISHOP
-    bp = int(bw >= 2) - int(bb >= 2)
-    return x, min(phase, gp.MAX_PHASE) / gp.MAX_PHASE, bp
+    # bishop pair indicator: +1 if only white has two bishops, -1 if only black has,
+    # 0 if both or neither (the bonuses cancel out)
+    bp = int(bw >= 2) - int(bb >= 2)  # bishop pair
 
+    # cap the phase at 24 in case promotions created extra queens
+    if phase > gp.MAX_PHASE:
+        phase = gp.MAX_PHASE
+
+    # turn the phase into a fraction: 1.0 = start position, 0.0 = bare endgame
+    phase_position = phase / gp.MAX_PHASE
+
+    # return the three things:
+    #   x              -> the 384 piece numbers
+    #   phase_position -> how far into the game we are
+    #   bp             -> the bishop pair indicator
+    return x, phase_position, bp
 
 def load(path, n):
     X, PH, BP, Y = [], [], [], []

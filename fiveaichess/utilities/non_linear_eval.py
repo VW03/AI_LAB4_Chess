@@ -31,7 +31,7 @@ class TaperedUtility(Utility):
             if piece.color == chess.WHITE:
                 # tables are drawn from white's view with rank 8 on top,
                 # python-chess has a1 = 0, so flip the rank: square ^ 56
-                idx = square ^ 56
+                idx = square ^ 56  # XOR with 56 (111000) flips the rank, keeps the file
                 mg += gp.MATERIAL_MG[pt] + gp.PST_MG[pt][idx]
                 eg += gp.MATERIAL_EG[pt] + gp.PST_EG[pt][idx]
             else:

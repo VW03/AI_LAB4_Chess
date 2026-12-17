@@ -27,17 +27,35 @@ if __name__ == "__main__": #start 25/25: +18 =12 -20
     old = AlphaBetaAgent(TaperedUtility(), TIME)
     score = {"new": 0.0, "old": 0.0}
     wins = draws = losses = 0
+    RESULT_SCORE = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}
+    new_points = 0.0
+    games_played = 0
+    total_games = 2 * N_STARTS
 
-    for g in range(N_STARTS):
+    for i in range(N_STARTS):
         start = random_start()
+
         for new_is_white in (True, False):
-            w, b = (new, old) if new_is_white else (old, new)
-            res = play(w, b, start)
-            s = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}[res]
-            s_new = s if new_is_white else 1 - s
-            wins += s_new == 1; losses += s_new == 0; draws += s_new == 0.5
-            score["new"] += s_new
-        print(f"start {g+1}/{N_STARTS}: +{wins} ={draws} -{losses}")
+            white, black = (new, old) if new_is_white else (old, new)
+            result = play(white, black, start)
+
+            # score vanuit het perspectief van de nieuwe agent
+            white_score = RESULT_SCORE[result]
+            s_new = white_score if new_is_white else 1.0 - white_score
+
+            if s_new == 1.0:
+                wins += 1
+            elif s_new == 0.0:
+                losses += 1
+            else:
+                draws += 1
+
+            new_points += s_new
+            games_played += 1
+
+        print(f"games {games_played}/{total_games}: "
+              f"+{wins} ={draws} -{losses}  "
+              f"score {new_points}/{games_played} ({new_points / games_played:.0%})")
 
     n = 2 * N_STARTS
     p = min(max(score["new"] / n, 0.01), 0.99)

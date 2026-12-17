@@ -110,10 +110,11 @@ if __name__ == "__main__":
         return np.mean((sigmoid(predict(X[va], PH[va], BP[va], w) / K) - Y[va]) ** 2)
 
 
-    print("baseline (handgemaakt) val loss:", val_loss(w))  # dit getal moet je verslaan
+    base_loss = val_loss(w)
+    print("baseline (handgemaakt) val loss:", base_loss)
 
     m, v, t= np.zeros_like(w), np.zeros_like(w), 0
-    lr = 0.05
+    lr = 0.5
     LAMBDA = 1e-6
     best, best_w = val_loss(w), w.copy()
     patience, bad = 8, 0
@@ -148,6 +149,12 @@ if __name__ == "__main__":
             if bad >= patience:
                 print("early stop")
                 break
+
+    diff = np.abs(best_w - w0)
+    print("mean change:", diff.mean())
+    print("max change: ", diff.max())
+    print("val loss: baseline", base_loss, "-> best", best,
+          f"({100 * (base_loss - best) / base_loss:.1f}% verbetering)")
 
     print("beste val loss:", best)
     out = Path(__file__).parent / "tapered_weights.npz"

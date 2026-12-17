@@ -68,12 +68,19 @@ def load(path, n):
                 board = chess.Board(d["fen"])
                 if board.is_check():
                     continue
-                cp = pv["cp"] if board.turn == chess.WHITE else -pv["cp"]
-                cp = max(-1500, min(1500, cp))
+
+                # NIEUW: sla onrustige posities over
+                move = chess.Move.from_uci(pv["line"].split()[0])
+                if board.is_capture(move) or move.promotion or board.gives_check(move):
+                    continue
+
+                # AANGEPAST: cp is al vanuit wit, dus niet omdraaien
+                cp = max(-1500, min(1500, pv["cp"]))
+
                 x, ph, bp = encode(board)
-                X.append(x);
-                PH.append(ph);
-                BP.append(bp);
+                X.append(x)
+                PH.append(ph)
+                BP.append(bp)
                 Y.append(sigmoid(cp / K))
                 if len(X) >= n:
                     break
@@ -115,7 +122,7 @@ if __name__ == "__main__":
 
     m, v, t= np.zeros_like(w), np.zeros_like(w), 0
     lr = 0.5
-    LAMBDA = 1e-6
+    LAMBDA = 1e-7
     best, best_w = val_loss(w), w.copy()
     patience, bad = 8, 0
     for epoch in range(300):

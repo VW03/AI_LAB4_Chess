@@ -5,17 +5,18 @@ from fiveaichess.utilities.non_linear_eval import TaperedUtility  # <- pas aan
 from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 
 N_STARTS, TIME, MAX_PLIES = 25, 0.3, 300
+# max_plies --> maximum number of plies (move by ONE color) in a game before declaring a draw
 
 
 def random_start(plies=6):
     while True:
-        b = chess.Board()
+        board = chess.Board()
         for _ in range(plies):
-            b.push(random.choice(list(b.legal_moves)))
-            if b.is_game_over():
+            board.push(random.choice(list(board.legal_moves)))
+            if board.is_game_over():
                 break
-        if not b.is_game_over():
-            return b
+        if not board.is_game_over():
+            return board
 
 
 def play(white, black, board):
@@ -26,7 +27,7 @@ def play(white, black, board):
     return board.result(claim_draw=True) if board.is_game_over(claim_draw=True) else "1/2-1/2"
 
 
-if __name__ == "__main__":  # start 25/25: +18 =12 -20
+if __name__ == "__main__":
     new = AlphaBetaAgent(LearnedTaperedUtility(Path("fiveaichess/utilities/tapered_weights.npz")), TIME)
     old = AlphaBetaAgent(TaperedUtility(), TIME)
     score = {"new": 0.0, "old": 0.0}
@@ -45,16 +46,16 @@ if __name__ == "__main__":  # start 25/25: +18 =12 -20
 
             # score vanuit het perspectief van de nieuwe agent
             white_score = RESULT_SCORE[result]
-            s_new = white_score if new_is_white else 1.0 - white_score
+            score_new = white_score if new_is_white else 1.0 - white_score
 
-            if s_new == 1.0:
+            if score_new == 1.0:
                 wins += 1
-            elif s_new == 0.0:
+            elif score_new == 0.0:
                 losses += 1
             else:
                 draws += 1
 
-            new_points += s_new
+            new_points += score_new
             games_played += 1
 
         print(f"games {games_played}/{total_games}: "

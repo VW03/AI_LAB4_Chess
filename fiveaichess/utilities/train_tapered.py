@@ -17,28 +17,28 @@ def sigmoid(z):
 # turn board into a list of numbers x
 # 384 = 6 (piece types) * 64 (squares) = 384
 def encode(board):
-    """x[384]: +1 per wit stuk, -1 per zwart stuk (tabelindex zoals in je Utility)."""
-    x = np.zeros(384, np.int8)
+    """position[384]: +1 per wit stuk, -1 per zwart stuk (tabelindex zoals in je Utility)."""
+    position = np.zeros(384, np.int8)
 
     # phase = game phase counter
-    # bw = number of white bishops, bb = number of black bishops --> for bishop pair bonus
-    phase, bw, bb = 0, 0, 0
+    # for bishop pair bonus
+    phase, bishop_w, bishop_b = 0, 0, 0
 
-    for sq, p in board.piece_map().items():
-        pt = p.piece_type  # 1=pawn, 2=knight, 3=bishop, 4=rook, 5=queen, 6=king
-        phase += gp.PHASE_WEIGHT.get(pt, 0)  # knights/bishops +1, rooks +2, queens +4; pawns/king +0
-        if p.color == chess.WHITE:
+    for square, piece in board.piece_map().items():
+        piece_type = piece.piece_type  # 1=pawn, 2=knight, 3=bishop, 4=rook, 5=queen, 6=king
+        phase += gp.PHASE_WEIGHT.get(piece_type, 0)  # knights/bishops +1, rooks +2, queens +4; pawns/king +0
+        if piece.color == chess.WHITE:
             # slot number = (piece block) * 64 + (square inside the table)
-            #   (pt - 1) * 64  -> jumps to the block of this piece type (pawns 0-63, knights 64-127, ...)
-            #   (sq ^ 56)      -> flips the rank, so it matches the table that is drawn with rank 8 on top
-            x[(pt - 1) * 64 + (sq ^ 56)] += 1
-            bw += pt == chess.BISHOP
+            #   (piece_type - 1) * 64  -> jumps to the block of this piece type (pawns 0-63, knights 64-127, ...)
+            #   (square ^ 56)      -> flips the rank, so it matches the table that is drawn with rank 8 on top
+            position[(piece_type - 1) * 64 + (square ^ 56)] += 1
+            bishop_w += piece_type == chess.BISHOP
         else:
-            x[(pt - 1) * 64 + sq] -= 1
-            bb += pt == chess.BISHOP
+            position[(piece_type - 1) * 64 + square] -= 1
+            bishop_b += piece_type == chess.BISHOP
     # bishop pair indicator: +1 if only white has two bishops, -1 if only black has,
     # 0 if both or neither (the bonuses cancel out)
-    bp = int(bw >= 2) - int(bb >= 2)  # bishop pair
+    bishop_pair = int(bishop_w >= 2) - int(bishop_b >= 2)
 
     # cap the phase at 24 in case promotions created extra queens
     if phase > gp.MAX_PHASE:
@@ -48,13 +48,13 @@ def encode(board):
     phase_position = phase / gp.MAX_PHASE
 
     # return the three things:
-    #   x              -> the 384 piece numbers
+    #   position              -> the 384 piece numbers
     #   phase_position -> how far into the game we are
-    #   bp             -> the bishop pair indicator
-    return x, phase_position, bp
+    #   bishop_pair             -> the bishop pair indicator
+    return position, phase_position, bishop_pair
 
 def load(path, n):
-    X, PH, BP, Y = [], [], [], []
+    board_positions, game_phases, bishop_pairs, target_vals = [], [], [], []
     with open(path, "rb") as f:
         reader = io.TextIOWrapper(zstd.ZstdDecompressor().stream_reader(f), encoding="utf-8")
         try:
@@ -78,16 +78,16 @@ def load(path, n):
                 cp = max(-1500, min(1500, pv["cp"]))
 
                 x, ph, bp = encode(board)
-                X.append(x)
-                PH.append(ph)
-                BP.append(bp)
-                Y.append(sigmoid(cp / K))
-                if len(X) >= n:
+                board_positions.append(x)
+                game_phases.append(ph)
+                bishop_pairs.append(bp)
+                target_vals.append(sigmoid(cp / K))
+                if len(board_positions) >= n:
                     break
         except zstd.ZstdError:
             pass
-    return (np.array(X), np.array(PH, np.float32),
-            np.array(BP, np.float32), np.array(Y, np.float32))
+    return (np.array(board_positions), np.array(game_phases, np.float32),
+            np.array(bishop_pairs, np.float32), np.array(target_vals, np.float32))
 
 
 def predict(X, ph, bp, w):

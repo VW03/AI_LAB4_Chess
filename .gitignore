@@ -2,6 +2,7 @@
 __pycache__/
 *.py[codz]
 *$py.class
+utilities/lichess_db_eval_5gb.jsonl.zst
 
 # C extensions
 *.so

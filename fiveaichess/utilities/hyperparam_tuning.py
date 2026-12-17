@@ -30,8 +30,8 @@ K_EVAL = 400.0                      # validation labels ALWAYS use this (same as
 #   freeze_king  True = king tables are not learned (what your script does now)
 #   batch        mini-batch size
 #   lr_decay     lr is multiplied by this after every epoch (1.0 = constant)
-CURRENT = dict(lr=0.05, lam=1e-6, k=400.0, max_cp=1500, freeze_king=True,
-               batch=4096, lr_decay=1.0)
+CURRENT = dict(lr=0.266, lam=1e-6, k=400.0, max_cp=1500, freeze_king=True,
+               batch=2048, lr_decay=0.97)
 
 
 def sample_params(rng):

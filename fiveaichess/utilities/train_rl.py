@@ -25,7 +25,7 @@ base = LearnedTaperedUtility(HERE / "tapered_weights.npz")
 def q_values(model, board):
     """Winstkans voor wit na elke legale zet. Mat en remise zijn de echte reward."""
     moves = list(board.legal_moves)
-    q = torch.zeros(len(moves))
+    q = torch.zeros(len(moves)) # q is de winstkans voor wit na elke legale zet
     todo, idx, b = [], [], []
     for i, move in enumerate(moves):
         board.push(move)

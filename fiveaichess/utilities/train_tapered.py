@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import chess
 import zstandard as zstd
-import game_phases as gp
+import fiveaichess.utilities.game_phases as gp
 
 PTS = [chess.PAWN, chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN, chess.KING]
 N_POS, STRIDE, K = 300_000, 20, 400.0

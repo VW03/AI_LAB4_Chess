@@ -3,8 +3,11 @@ from pathlib import Path
 from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent
 from fiveaichess.utilities.neural_utility import NeuralUtility
 from fiveaichess.utilities.policy import Policy
+from fiveaichess.agents.improved_agent import ImprovedAgent
+from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 
-N_STARTS, TIME, MAX_PLIES = 25, 0.3, 300
+
+N_STARTS, TIME, MAX_PLIES = 50, 0.3, 300
 # max_plies --> maximum number of plies (move by ONE color) in a game before declaring a draw
 
 
@@ -28,9 +31,8 @@ def play(white, black, board):
 
 
 if __name__ == "__main__":
-    old = AlphaBetaAgent(NeuralUtility(), TIME)
-    # verander telkens maar 1 ding tussen old en new
-    new = AlphaBetaAgent(NeuralUtility(), TIME, policy=Policy())
+    old = ImprovedAgent(LearnedTaperedUtility(), TIME)
+    new = ImprovedAgent(LearnedTaperedUtility(), TIME, policy=Policy())
     score = {"new": 0.0, "old": 0.0}
     wins = draws = losses = 0
     RESULT_SCORE = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}

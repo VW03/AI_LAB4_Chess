@@ -30,7 +30,8 @@ def main():
 
     model = ValueNetwork().to(device)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-6)
-
+    # leersnelheid verlagen zodra de val loss niet meer daalt
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.3, patience=1)
     def loss_of(ids):
         x = dense([X[i] for i in ids], N_VALUE, device)
         return torch.mean((torch.sigmoid(B[ids] + model(x)) - Y[ids]) ** 2)
@@ -41,7 +42,7 @@ def main():
             return sum(loss_of(p.tolist()).item() * len(p) for p in parts) / (len(X) - split)
 
     best, bad = val_loss(), 0
-    save_npz(model, HERE / "nn_weights.npz")
+    save_npz(model, HERE / "nn_weights_new.npz")
     print(f"{len(X)} posities, baseline (lineair) val loss {best:.5f}")
     for epoch in range(40):
         for batch in torch.randperm(split).split(4096):
@@ -50,10 +51,11 @@ def main():
             loss.backward()   # backpropagation: gradienten
             opt.step()        # gewichten aanpassen
         val = val_loss()
+        scheduler.step(val)
         print(f"epoch {epoch:2d}  val loss {val:.5f}")
         if val < best - 1e-6:
             best, bad = val, 0
-            save_npz(model, HERE / "nn_weights.npz")
+            save_npz(model, HERE / "nn_weights_new.npz")
         else:
             bad += 1
             if bad >= 5:

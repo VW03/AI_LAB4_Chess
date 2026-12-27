@@ -10,7 +10,7 @@ from fiveaichess.utilities.example_utility import ExampleUtility
 from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 from fiveaichess.utilities.non_linear_eval import TaperedUtility
 
-skill_lvl = 3
+skill_lvl = 4
 """
 Let your agent play a game against Stockfish or another UCI engine
 """

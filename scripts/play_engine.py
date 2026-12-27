@@ -5,23 +5,27 @@ import chess.engine
 
 from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent
 from fiveaichess.agents.example_agent import ExampleAgent
+from fiveaichess.agents.improved_agent import ImprovedAgent
 from fiveaichess.utilities.example_utility import ExampleUtility
+from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 from fiveaichess.utilities.non_linear_eval import TaperedUtility
 
+skill_lvl = 3
 """
 Let your agent play a game against Stockfish or another UCI engine
 """
 def play_other_engine(uci_engine_path: str, time_limit: float = 5.0):
     board = chess.Board()
     limit = chess.engine.Limit(time=time_limit)
+    # P = pion, R = toren, N = paard, B = loper, Q = dame, K = koning
 
     # define your agent here
-    white_player = AlphaBetaAgent(TaperedUtility(), 5.0)
+    white_player = ImprovedAgent(LearnedTaperedUtility(), 5.0) # hoofdletters
 
     # connect to the uci engine
-    black_player = chess.engine.SimpleEngine.popen_uci(uci_engine_path)
+    black_player = chess.engine.SimpleEngine.popen_uci(uci_engine_path) # kleine letters
     # set stockfish's skill level
-    black_player.configure({'Skill Level': 5})
+    black_player.configure({'Skill Level': skill_lvl})
 
     running = True
     turn_white_player = True
@@ -47,23 +51,23 @@ def play_other_engine(uci_engine_path: str, time_limit: float = 5.0):
         if board.is_checkmate():
             running = False
             if turn_white_player:
-                print('Stockfish wins!')
+                print('Stockfish wins! With Stockfish lvl ' + str(skill_lvl))
             else:
-                print(f'{white_player.name} wins!')
+                print(f'{white_player.name} wins! With Stockfish lvl ' + str(skill_lvl))
 
         # check for draws
         if board.is_stalemate():
             running = False
-            print('Draw by stalemate')
+            print('Draw by stalemate. With Stockfish lvl ' + str(skill_lvl))
         elif board.is_insufficient_material():
             running = False
-            print('Draw by insufficient material')
+            print('Draw by insufficient material. With Stockfish lvl ' + str(skill_lvl))
         elif board.is_fivefold_repetition():
             running = False
-            print('Draw by fivefold repitition!')
+            print('Draw by fivefold repitition! With Stockfish lvl ' + str(skill_lvl))
         elif board.is_seventyfive_moves():
             running = False
-            print('Draw by 75-moves rule')
+            print('Draw by 75-moves rule. With Stockfish lvl ' + str(skill_lvl))
 
     black_player.quit()
 

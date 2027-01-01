@@ -1,4 +1,5 @@
-"""Stap 3, deep learning voor pruning: voorspel de beste zet.
+"""
+Stap 3, deep learning voor pruning: voorspel de beste zet.
 python -m fiveaichess.utilities.train_policy data.jsonl.zst [aantal]
 """
 import sys

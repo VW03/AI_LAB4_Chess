@@ -17,8 +17,10 @@ PIECE_VALUE = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3,
                chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 10}
 MATE_SCORE = 100000
 
+
 class TimeUp(Exception):
     pass
+
 
 class Node:
     def __init__(self, name, children=None, value=None):
@@ -26,20 +28,19 @@ class Node:
         self.children = children or []
         self.value = value
 
-class AlphaBetaAgent(Agent):
 
+class AlphaBetaAgent(Agent):
     name = "AlphaBetaAgent"
 
     author = "group7"
 
     def __init__(self, utility: Utility, time_limit_move: float, policy=None):
         super().__init__(utility, time_limit_move)
-        self.policy = policy      # optioneel netwerk voor ordening en pruning
-        self.table = {}           # transposition table: stelling -> (diepte, score, type, zet)
+        self.policy = policy  # optioneel netwerk voor ordening en pruning
+        self.table = {}  # transposition table: stelling -> (diepte, score, type, zet)
         self.deadline = 0.0
         self.nodes = 0
         self.book = build_book_counts(OPENING_LINES)
-
 
     def calculate_move(self, board: Board, constraints: dict[str, int] = {}) -> Move:
         # opening book: only in the first moves, otherwise search
@@ -78,7 +79,6 @@ class AlphaBetaAgent(Agent):
                 break
 
         return best_move
-
 
     # ---------- zoeken ----------
     def search_root(self, board: Board, depth: int):
@@ -160,7 +160,7 @@ class AlphaBetaAgent(Agent):
             if alpha >= beta:
                 break
 
-        if best_move is None:      # enkel de uitgesloten zet was legaal
+        if best_move is None:  # enkel de uitgesloten zet was legaal
             return alpha
         if excluded is None:
             flag = "lower" if best >= beta else "upper" if best <= original_alpha else "exact"

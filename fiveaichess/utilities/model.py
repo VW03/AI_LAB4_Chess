@@ -1,4 +1,5 @@
-"""De netwerken: telkens 3 lineaire lagen met ReLU, zoals in de les."""
+"""
+De netwerken: telkens 3 lineaire lagen met ReLU, zoals in de les."""
 import numpy as np
 import torch
 

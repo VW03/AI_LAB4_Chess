@@ -15,7 +15,7 @@ OPENING_LINES = [
     "d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5",
 ]
 
-# ---------- Version B: dict with counts ----------
+
 # position -> {"e2e4": 5, "d2d4": 5, "c2c4": 1}
 # the count is written out instead of repeated.
 def build_book_counts(lines):

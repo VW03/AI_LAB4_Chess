@@ -1,9 +1,4 @@
-import chess
-from chess import Board
-import fiveaichess.utilities.game_phases as gp
-from fiveaichess.utilities.utility import Utility
-
-"""
+""" deprecated
 Tapered (non-linear) evaluation.
 
 Score is in centipawns (100 = one pawn) from WHITE's point of view:
@@ -14,6 +9,10 @@ Three ingredients:
   2. piece-square tables (where a piece stands matters)
   3. a game phase that smoothly blends the "middlegame" and "endgame" scores
 """
+import chess
+from chess import Board
+import fiveaichess.utilities.game_phases as gp
+from fiveaichess.utilities.utility import Utility
 
 
 class TaperedUtility(Utility):

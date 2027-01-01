@@ -8,15 +8,15 @@ from chess import Board, Move
 from fiveaichess.agents.agent import Agent
 from fiveaichess.utilities.utility import Utility
 
-
 """
 An example of a chess agent that provides a naive implementation
 
 This agent iterates trough all the moves possible and picks the one with the highest utility.
 
 """
-class ExampleAgent(Agent):
 
+
+class ExampleAgent(Agent):
     name = "5AIChessAgent"
 
     author = "UAntwerp"
@@ -27,10 +27,10 @@ class ExampleAgent(Agent):
 
     def calculate_move(self, board: Board, constraints: dict[str, int] = {}) -> Move:
         start_time = time.time()
-        
+
         # if the agent is playing as black, the utility values are flipped (negative-positive)
         flip_value = 1 if board.turn == chess.WHITE else -1
-        
+
         best_move = random.sample(list(board.legal_moves), 1)[0]
         best_utility = 0
 
@@ -40,7 +40,7 @@ class ExampleAgent(Agent):
             # check if the maximum calculation time for this move has been reached
             if time.time() - start_time > self.time_limit_move:
                 break
-            
+
             # play the move
             board.push(move)
 

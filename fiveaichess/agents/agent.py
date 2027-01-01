@@ -4,12 +4,12 @@ from chess import Board, Move
 
 from fiveaichess.utilities.utility import Utility
 
-
 """
 An abstract base class for chess agents
 """
-class Agent(ABC):
 
+
+class Agent(ABC):
     name: str
 
     author: str
@@ -20,4 +20,4 @@ class Agent(ABC):
 
     @abstractmethod
     def calculate_move(self, board: Board, constraints: dict[str, int] = {}) -> Move: ...
-        # calculate the next move based on the board's utility value
+    # calculate the next move based on the board's utility value

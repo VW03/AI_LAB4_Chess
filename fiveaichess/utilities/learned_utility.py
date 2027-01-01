@@ -6,6 +6,7 @@ from fiveaichess.utilities.utility import Utility
 PHASE_WEIGHT = {chess.KNIGHT: 1, chess.BISHOP: 1, chess.ROOK: 2, chess.QUEEN: 4}
 MAX_PHASE = 24
 
+
 class LearnedTaperedUtility(Utility):
     def __init__(self, path=Path(__file__).parent / "tapered_weights.npz"):
         w = np.load(path)["w"]
@@ -23,11 +24,13 @@ class LearnedTaperedUtility(Utility):
             base = (pt - 1) * 64
             if p.color == chess.WHITE:
                 i = base + (sq ^ 56)
-                mg += self.mg[i]; eg += self.eg[i]
+                mg += self.mg[i];
+                eg += self.eg[i]
                 bw += pt == chess.BISHOP
             else:
                 i = base + sq
-                mg -= self.mg[i]; eg -= self.eg[i]
+                mg -= self.mg[i];
+                eg -= self.eg[i]
                 bb += pt == chess.BISHOP
         if bw >= 2: mg += self.bp_mg; eg += self.bp_eg
         if bb >= 2: mg -= self.bp_mg; eg -= self.bp_eg

@@ -2,13 +2,8 @@ import os
 
 import chess
 import chess.engine
-
-from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent
-from fiveaichess.agents.example_agent import ExampleAgent
 from fiveaichess.agents.improved_agent import ImprovedAgent
-from fiveaichess.utilities.example_utility import ExampleUtility
 from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
-from fiveaichess.utilities.non_linear_eval import TaperedUtility
 
 skill_lvl = 4
 """

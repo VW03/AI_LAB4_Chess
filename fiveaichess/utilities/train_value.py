@@ -1,4 +1,5 @@
-"""Stap 1, deep learning: leer de evaluatie uit Lichess-evals.
+"""deprecated
+Stap 1, deep learning: leer de evaluatie uit Lichess-evals.
 python -m fiveaichess.utilities.train_value data.jsonl.zst [aantal]
 """
 import sys
@@ -32,6 +33,7 @@ def main():
     opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-6)
     # leersnelheid verlagen zodra de val loss niet meer daalt
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.3, patience=1)
+
     def loss_of(ids):
         x = dense([X[i] for i in ids], N_VALUE, device)
         return torch.mean((torch.sigmoid(B[ids] + model(x)) - Y[ids]) ** 2)
@@ -48,8 +50,8 @@ def main():
         for batch in torch.randperm(split).split(4096):
             loss = loss_of(batch.tolist())
             opt.zero_grad()
-            loss.backward()   # backpropagation: gradienten
-            opt.step()        # gewichten aanpassen
+            loss.backward()  # backpropagation: gradienten
+            opt.step()  # gewichten aanpassen
         val = val_loss()
         scheduler.step(val)
         print(f"epoch {epoch:2d}  val loss {val:.5f}")

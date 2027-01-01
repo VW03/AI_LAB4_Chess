@@ -49,7 +49,8 @@ def sample_params(rng):
 
 def get_data(path, n, stride):
     """Uses YOUR load(). Returns X, PH, BP, Y and CP (the centipawn value, recovered from Y)."""
-    cache = HERE / f"positions_{n}_{stride}.npz"
+    # to only read the 150 000 positions once when doing multiple hyperparam_tuning runs
+    cache = HERE / f"positions{n}{stride}.npz"
     if cache.exists():
         print("loading cached positions:", cache)
         z = np.load(cache)

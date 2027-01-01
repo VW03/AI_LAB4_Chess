@@ -1,8 +1,5 @@
 import math, random, chess
-from pathlib import Path
 from fiveaichess.agents.alpha_beta_agent import AlphaBetaAgent
-from fiveaichess.utilities.neural_utility import NeuralUtility
-from fiveaichess.utilities.policy import Policy
 from fiveaichess.agents.improved_agent import ImprovedAgent
 from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
 

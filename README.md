@@ -148,7 +148,7 @@ En Croissant's engine selection dialog expects an executable file. It does not a
 ```
 
 **Linux**
-
+ 
 ```json
 {
   "type": "local",

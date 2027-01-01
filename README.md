@@ -1,79 +1,181 @@
 # Our chess agent (group 7)
 
-An alpha-beta chess agent whose evaluation and move ordering are learned from the
+A chess engine built on the 5AI Labs framework. It searches with alpha-beta and scores positions with a
+tapered evaluation whose weights we learned from the
 [Lichess evaluation database](https://database.lichess.org/#evals).
 
-## How it works
+**The agent we play with:** `ImprovedAgent` + `LearnedTaperedUtility`, 5 s per move (`engines/example_engine.py`).
+It uses no neural network.
 
 ```
-TRAINING (done beforehand)
-  game_phases.py  -> train_tapered.py -> train_value.py -> train_rl.py     (evaluation)
-                                         train_policy.py                   (move ordering / pruning)
+TRAINING (once, beforehand)
+  game_phases.py (hand-made values) -> train_tapered.py -> tapered_weights.npz
 
 PLAYING (every move)
-  AlphaBetaAgent: iterative deepening + alpha-beta + quiescence + singular extensions
-     |- policy network:                which moves first, which moves can be searched shallower
-     |- linear eval + value network:   how good is this position?
+  opening book (first 10 moves), otherwise
+  ImprovedAgent (search) --asks for a score--> LearnedTaperedUtility (evaluation)
 ```
 
-### Search (`agents/alpha_beta_agent.py`)
+## What we did
 
-- **Alpha-beta** (negamax form) with a **transposition table**.
-- **Iterative deepening** is our chosen heuristic to avoid searching the whole tree: search
-  depth 1, then 2, then 3, ... until the time is up and play the best move of the last finished depth.
-- **Quiescence search** (captures only) and **singular extensions** to limit the horizon effect.
-- **Move ordering**: TT move, then captures (MVV-LVA), promotions and checks, then the policy network.
-- **Opening book** (`opening_book.py`): 11 lines, first 10 moves only.
+1. **Hand-made evaluation.** Material and piece-square tables, separate for middlegame and endgame,
+   blended by game phase, plus a bishop-pair bonus.
+2. **Learned its weights.** We kept the formula but fitted the 770 numbers on Lichess positions.
+3. **Built an alpha-beta search** (`AlphaBetaAgent`) and then a stronger one (`ImprovedAgent`).
+4. **Experimented with neural networks:** a value network, reinforcement learning and a policy network.
+5. **Measured** by self-play, by switching techniques off one at a time, and against Stockfish.
 
-### Evaluation (`utilities/`)
+## Project structure
 
-1. `game_phases.py` + `non_linear_eval.py`: hand-made tapered evaluation (material and
-   piece-square tables, blended between middlegame and endgame by the game phase, plus a bishop-pair bonus).
-2. `train_tapered.py`: learns the 770 weights of that evaluation (a linear regression on
-   Lichess positions), starting from the hand-made values. Gives `tapered_weights.npz`.
-3. `train_value.py`: a network with 3 linear layers (769 - 384 - 192 - 1) that learns a
-   **correction** on top of the linear evaluation. Gives `nn_weights.npz`.
-4. `train_policy.py`: a 3-layer classification network (768 - 384 - 192 - 128) that predicts the
-   from-square and to-square of the best move. Gives `policy_weights.npz`.
-5. `train_rl.py`: reinforcement learning (Q-learning by self-play) on the value network.
-   Gives `nn_weights_rl.npz`.
-
-`NeuralUtility` = linear evaluation + value network correction. `Policy` is the move-ordering network.
-
-### Why not (more) reinforcement learning?
-
-There are far too many board states to tabulate, and they are not equally common, so plain
-Q-learning is impossible. We approximate the values with a network instead. Because chess is
-deterministic, Q(s, a) is simply the value of the position after move a. In our experiment this
-made the evaluation worse (see the results), so the supervised network is the one we play with.
-
-## Training and testing
-
-Run everything from the project root, with the data file `lichess_db_eval.jsonl.zst` downloaded.
-Train in this order: `train_tapered.py` first, then the networks (retrain them whenever
-`tapered_weights.npz` changes).
-
-```bash
-python -m fiveaichess.utilities.train_value  lichess_db_eval.jsonl.zst
-python -m fiveaichess.utilities.train_policy lichess_db_eval.jsonl.zst
-python -m fiveaichess.utilities.train_rl 500          # optional
-python -m scripts.match                               # 50 games, old vs. new agent
+```
+fiveaichess/
+  agents/
+    agent.py                        base class (framework)
+    example_agent.py                naive example (framework)
+    alpha_beta_agent.py             first search; base class of ImprovedAgent
+    improved_agent.py               the search we play with
+    opening_book.py                 11 opening lines
+  engines/
+    uci_engine.py                   UCI protocol (framework)
+    example_engine.py               starts our agent
+  utilities/
+    utility.py                      base class (framework)
+    example_utility.py              piece counting (framework)
+    game_phases.py                  hand-made values and tables
+    train_tapered.py                learns the evaluation weights
+    hyperparam_tuning.py            random search over training settings
+    learned_utility.py              the evaluation we play with
+    features.py, model.py           network inputs and architectures
+    train_policy.py, policy.py      optional move-ordering network
+    *_deprecated.py                 earlier experiments, see below
+scripts/
+    match.py                        AlphaBetaAgent vs ImprovedAgent
+    weight_change.py                helper script for the weights
+    test_techniques.py              value of each search technique
+    play_self.py                    AlphaBetaAgent vs ExampleAgent
+    play_engine.py                  one game against Stockfish
+    play_multiple_engine.py         series against Stockfish levels 1-6
 ```
 
-`scripts/match.py` plays `old` against `new` from random openings (both colours) and prints the
-score and an estimated Elo difference. Change only **one** thing between `old` and `new` per test.
-`hyperparam_tuning.py` searches training settings for `train_tapered.py`.
+## Evaluation
 
-### Results so far
+The score is in centipawns (100 = one pawn) from White's point of view:
 
-| Test | Old -> new | Score new | Estimated Elo |
-|------|-----------|-----------|---------------|
-| A | linear -> linear + value network | todo | todo |
-| B | no policy -> with policy network | 29/50 (58%) | +56 |
-| C | value network -> after RL | 14.5/50 (29%) | -156 |
+`score = phase * middlegame + (1 - phase) * endgame`
 
-Validation loss: linear evaluation 0.0137, with value network 0.0096. Policy network 4.46
-(guessing is about 8.3). With only 50 games the Elo estimates are rough (about 70 Elo margin).
+`phase` runs from 1 (all pieces) to 0 (only kings and pawns): knights and bishops count 1,
+rooks 2, queens 4, divided by 24 and capped at 1.
+
+The 770 weights are 6 piece types x 64 squares for middlegame and for endgame, plus 2 bishop-pair bonuses.
+
+### How we learned them (`train_tapered.py`)
+
+- **Data:** every 20th line of the database, at most 300 000 positions with a Stockfish score.
+- **Filter:** we skip positions in check, or where the best move is a capture, promotion or check.
+  A static evaluation cannot judge these; the search has to.
+- **Target:** the score (clipped to +/-1500) turned into a win probability, `sigmoid(cp / 400)`.
+- **Loss:** mean squared error, optimised with Adam. The model is linear in its weights, with a sigmoid on top.
+- **Starting point:** our hand-made values, with a small penalty (1e-7) for moving away from them.
+  The king tables are not learned.
+- **Validation:** 5% of the positions is held out; we stop after 8 epochs without improvement.
+
+`hyperparam_tuning.py` tries random settings and saves the best weights as `tapered_weights_tuned.npz`.
+The agent only loads `tapered_weights.npz`, so tuned weights are not used automatically.
+
+## Search
+
+Both agents use negamax alpha-beta, iterative deepening, a transposition table, quiescence search
+and the opening book.
+
+`ImprovedAgent` adds or changes:
+
+| Technique | What it does |
+|-----------|--------------|
+| Null-move pruning | Skip our turn; if we are still good enough, cut off |
+| Late move reductions | Search late quiet moves less deep |
+| Principal variation search | Test later moves with a cheap null window |
+| Check extension | Search one ply deeper when in check |
+| Move ordering | TT move, captures (MVV-LVA), promotions, killer moves, history heuristic |
+| Delta pruning | In quiescence, skip captures that cannot raise alpha |
+| Checks in quiescence | When in check, search all replies |
+| Time management | Uses the UCI clock; stops deepening after half the time budget |
+
+`AlphaBetaAgent` has **singular extensions**; `ImprovedAgent` does not. In the book, `ImprovedAgent`
+always plays the most frequent move, `AlphaBetaAgent` picks randomly by frequency.
+
+## Neural network experiments
+
+All networks have 3 linear layers with ReLU.
+
+| Experiment | Idea | Status |
+|------------|------|--------|
+| Value network (769-384-192-1) | Learn a correction on top of the linear evaluation | Deprecated |
+| Reinforcement learning | Improve the value network by self-play | Deprecated |
+| Policy network (768-384-192-128) | Predict from- and to-square of the best move, to order moves | Optional, off by default |
+
+**Value network.** Validation loss went from 0.0137 (linear) to 0.0096. A lower loss does not by itself
+mean stronger play, and we have no match result for it.
+
+**Reinforcement learning.** Deep Q-learning with a replay buffer, a target network and 10% random moves.
+Chess is deterministic, so Q(s, a) is the value of the position after move a. It scored 14.5/50 against
+the value network before RL (about -156 Elo).
+
+**Policy network.** Validation loss 4.46 (guessing is about 8.3). It scored 29/50 (about +56 Elo) against
+the agent without it. With 50 games that is too uncertain to call it an improvement.
+
+### Deprecated files
+
+| File | What it did | Replaced by |
+|------|-------------|-------------|
+| `non_linear_eval_deprecated.py` | Tapered evaluation with the hand-made values | `learned_utility.py` |
+| `train_value_deprecated.py` | Trained the value network (`nn_weights.npz`) | no replacement |
+| `neural_utility_deprecated.py` | Linear evaluation + value network correction | `learned_utility.py` |
+| `train_rl_deprecated.py` | Reinforcement learning (`nn_weights_rl.npz`) | no replacement |
+
+## Results
+
+### Against Stockfish (`play_multiple_engine.py`)
+
+10 games per level, 5 s per move, our agent always White.
+
+| Skill level | Wins | Draws | Losses | Score |
+|-------------|------|-------|--------|-------|
+| 1 | 9 | 0 | 1 | 90% |
+| 2 | 7 | 0 | 3 | 70% |
+| 3 | 4 | 1 | 5 | 45% |
+| 4 | 5 | 0 | 5 | 50% |
+| 5 | 6 | 0 | 4 | 60% |
+| 6 | 3 | 1 | 6 | 35% |
+| **Total** | **34** | **2** | **24** | **58%** |
+
+10 games per level is very few, which explains why level 5 looks easier than level 3.
+
+### Value of each search technique (`test_techniques.py`)
+
+Full agent against the agent with one technique switched off: 200 games each, 0.3 s per move.
+Positive Elo means the technique helps. The range is the 95% interval.
+
+| Switched off | W / D / L | Score | Elo | Range |
+|--------------|-----------|-------|-----|-------|
+| lmr | 90 / 26 / 84 | 51.5% | +10 | -35 to +56 |
+| null_move | 84 / 32 / 84 | 50.0% | +0 | -44 to +44 |
+| qs_check | 77 / 44 / 79 | 49.5% | -3 | -46 to +39 |
+| history | 82 / 30 / 88 | 48.5% | -10 | -55 to +34 |
+| killers | 94 / 24 / 82 | 53.0% | +21 | -24 to +67 |
+| check_ext | 87 / 26 / 87 | 50.0% | +0 | -45 to +45 |
+| delta | 94 / 24 / 82 | 53.0% | +21 | -24 to +67 |
+| pvs | 80 / 24 / 96 | 46.0% | -28 | -74 to +17 |
+| lmr | 86 / 35 / 79 | 51.7% | +12 | -32 to +56 |
+
+**Every range includes 0**, so this test does not show that any single technique makes a measurable
+difference. That does not prove they are useless: 200 games cannot detect differences much smaller than
+about 45 Elo, and at longer thinking times the results may differ. `lmr` was run twice.
+
+## Limitations
+
+- Against Stockfish we only played White.
+- The king tables are still the hand-made ones.
+- The opening book is small (11 lines).
 
 ## All commands (Linux, macOS, Windows)
 
@@ -88,7 +190,7 @@ the `python -m ...` commands are identical everywhere.
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
-pip install numpy torch zstandard python-chess
+pip install -r requirements.txt
 ```
 
 **Windows (PowerShell)**
@@ -97,48 +199,69 @@ pip install numpy torch zstandard python-chess
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .
-pip install numpy torch zstandard python-chess
+pip install -r requirements.txt
 ```
 
 > If PowerShell refuses to run the activate script, run
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. In the classic command prompt
 > (cmd) use `.venv\Scripts\activate.bat` instead.
 
-### 2. Download the training data (once, large file)
+### 2. Download the training data (once)
+
+The full database is very large, so we only downloaded the first 5 GB.
 
 **Linux / macOS**
 
 ```bash
-curl -O https://database.lichess.org/lichess_db_eval.jsonl.zst
+curl -r 0-5000000000 -o lichess_db_eval_5gb.jsonl.zst https://database.lichess.org/lichess_db_eval.jsonl.zst
 ```
 
 **Windows (PowerShell)**: write `curl.exe`, because plain `curl` is a different command there
 
 ```powershell
-curl.exe -O https://database.lichess.org/lichess_db_eval.jsonl.zst
+curl.exe -r 0-5000000000 -o lichess_db_eval_5gb.jsonl.zst https://database.lichess.org/lichess_db_eval.jsonl.zst
 ```
+
+Put the file in `fiveaichess/utilities/`. It is cut off at the end; the training scripts stop reading there.
 
 ### 3. Train (same on every system)
 
-Step 0 (`train_tapered.py`) comes first; run it the way you always did. Then:
-
 ```bash
-python -m fiveaichess.utilities.train_value  lichess_db_eval.jsonl.zst
-python -m fiveaichess.utilities.train_policy lichess_db_eval.jsonl.zst
-python -m fiveaichess.utilities.train_rl 500
-```
+python fiveaichess/utilities/train_tapered.py fiveaichess/utilities/lichess_db_eval_5gb.jsonl.zst
 
-`train_rl` is optional and did not improve our agent.
+# optional
+python fiveaichess/utilities/hyperparam_tuning.py fiveaichess/utilities/lichess_db_eval_5gb.jsonl.zst --trials 30 --n 150000
+# we also ran it with --trials 100
+python -m fiveaichess.utilities.train_policy fiveaichess/utilities/lichess_db_eval_5gb.jsonl.zst
+```
 
 ### 4. Test (same on every system)
 
 ```bash
-python -m scripts.match
+python -m scripts.match                          # 200 games, AlphaBetaAgent vs ImprovedAgent
+python -m scripts.test_techniques depth          # time and positions searched
+python -m scripts.test_techniques match lmr      # 200 games with and without one technique
+python -m scripts.play_self
+python scripts/weight_change.py
 ```
+
+Quick check of the evaluation: remove the black queen, the score should be clearly positive.
+
+```bash
+python -c "
+import chess
+from fiveaichess.utilities.learned_utility import LearnedTaperedUtility
+b = chess.Board(); b.remove_piece_at(chess.D8)
+print(LearnedTaperedUtility().board_value(b))"
+```
+
+`test_techniques match` appends to `test_techniques_results.csv`.
 
 ### 5. Play against Stockfish
 
 Point `UCI_ENGINE_PATH` to the Stockfish binary, then start `play_engine`.
+
+Install Stockfish with `sudo pacman -S stockfish` (Arch) or `sudo apt install stockfish` (Debian/Ubuntu).
 
 **Linux**
 
@@ -168,6 +291,9 @@ set UCI_ENGINE_PATH=C:\path\to\stockfish.exe
 python -m scripts.play_engine
 ```
 
+For the series over levels 1-6, run `python -m scripts.play_multiple_engine` instead
+(writes `stockfish_results.csv`).
+
 ### 6. Run the engine yourself (UCI)
 
 **Linux / macOS**
@@ -184,6 +310,17 @@ chmod +x fiveaichess.sh     # once
 ```
 
 Type `uci` to check that it answers.
+
+### 7. Problems we ran into (Linux)
+
+**Import errors with `typing_extensions` or `torch`**: Python picked up packages from outside the virtual
+environment. Point it to the environment's own packages (adjust the Python version if needed):
+
+```bash
+PYTHONPATH="$PWD/.venv/lib/python3.12/site-packages" python -m scripts.match
+```
+
+*todo?*
 
 ---
 
@@ -233,7 +370,7 @@ Verify the installation by running the engine and typing the command `uci` in th
 The engine should respond with:
 
 ```
-id name AlphaBetaAgent
+id name ImprovedAgent
 id author group7
 uciok
 ```
@@ -267,6 +404,8 @@ The `scripts` folder contains example scripts that show how to use the framework
 | `play_engine.py` | Lets your agent play against a UCI-compatible chess engine (e.g., Stockfish) |
 | `replay_pgn.py` | Reads PGN files and replays recorded chess games |
 | `match.py` | Plays an old against a new agent and estimates the Elo difference |
+| `play_multiple_engine.py` | Plays a series against several Stockfish levels |
+| `test_techniques.py` | Measures the value of each search technique |
 
 
 > **Note:** `play_engine.py` uses the `UCI_ENGINE_PATH` environment variable to locate the engine.

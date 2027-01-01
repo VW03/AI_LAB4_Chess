@@ -1,4 +1,4 @@
-""" deprecated
+"""
 Tapered (non-linear) evaluation.
 
 Score is in centipawns (100 = one pawn) from WHITE's point of view:

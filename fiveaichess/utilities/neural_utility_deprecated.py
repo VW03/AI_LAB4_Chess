@@ -1,4 +1,3 @@
-"""deprecated"""
 from pathlib import Path
 
 import chess

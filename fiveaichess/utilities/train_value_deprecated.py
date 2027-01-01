@@ -1,4 +1,4 @@
-"""deprecated
+"""
 Stap 1, deep learning: leer de evaluatie uit Lichess-evals.
 python -m fiveaichess.utilities.train_value data.jsonl.zst [aantal]
 """

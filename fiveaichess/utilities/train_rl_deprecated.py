@@ -1,4 +1,4 @@
-"""deprecated
+"""
 Stap 2, reinforcement learning: deep Q-learning via zelfspel.
 python -m fiveaichess.utilities.train_rl [aantal_partijen]
 
